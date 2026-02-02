@@ -56,7 +56,49 @@ const wrapLeveled = (
       ];
       return original(`${message}${suffix}`, ...(rest as []));
     }
-    return original(messageOrInfo as object);
+    // Handle objects by stringifying them
+    if (messageOrInfo !== null && typeof messageOrInfo === 'object') {
+      try {
+        // Use a replacer function to handle special cases
+        const stringified = JSON.stringify(messageOrInfo, (key, value) => {
+          // Handle functions
+          if (typeof value === 'function') {
+            return `[Function: ${value.name || 'anonymous'}]`;
+          }
+          // Handle undefined (which JSON.stringify omits by default)
+          if (value === undefined) {
+            return '[undefined]';
+          }
+          // Handle symbols
+          if (typeof value === 'symbol') {
+            return value.toString();
+          }
+          return value;
+        }, 2);
+        const { file, line } = getCallerLocation();
+        const suffix = line ? ` (${file}:${line})` : ` (${file})`;
+        return original(`${stringified}${suffix}`, ...(meta as []));
+      } catch (error) {
+        // Handle circular references or other JSON.stringify errors
+        // Try to get at least some information about the object
+        let errorMessage = '[Object]';
+        try {
+          const keys = Object.keys(messageOrInfo as object);
+          if (keys.length > 0) {
+            errorMessage = `[Object with keys: ${keys.join(', ')}]`;
+          }
+        } catch {
+          // If we can't even get keys, just use [Object]
+        }
+        const { file, line } = getCallerLocation();
+        const suffix = line ? ` (${file}:${line})` : ` (${file})`;
+        return original(`${errorMessage}${suffix}`, ...(meta as []));
+      }
+    }
+    // Handle other types (numbers, booleans, etc.)
+    const { file, line } = getCallerLocation();
+    const suffix = line ? ` (${file}:${line})` : ` (${file})`;
+    return original(`${String(messageOrInfo)}${suffix}`, ...(meta as []));
   };
   return wrapped as unknown as winston.LeveledLogMethod;
 };
@@ -97,19 +139,47 @@ if (
   );
 }
 
-standaloneLogger.success = (message: string, meta?: unknown) => {
+// Add warn method that calls warning
+(standaloneLogger as unknown as { warn: winston.LeveledLogMethod }).warn =
+  wrapLeveled(
+    (standaloneLogger.warning as unknown as winston.LeveledLogMethod).bind(
+      standaloneLogger
+    )
+  );
+
+standaloneLogger.success = (message: string | unknown, meta?: unknown) => {
   const { file, line } = getCallerLocation();
   const suffix = line ? ` (${file}:${line})` : ` (${file})`;
-  const finalMessage =
-    typeof message === 'string' ? `${message}${suffix}` : message;
+  let finalMessage: string;
+  if (typeof message === 'string') {
+    finalMessage = `${message}${suffix}`;
+  } else if (message !== null && typeof message === 'object') {
+    try {
+      finalMessage = `${JSON.stringify(message, null, 2)}${suffix}`;
+    } catch (error) {
+      finalMessage = `[Object]${suffix}`;
+    }
+  } else {
+    finalMessage = `${String(message)}${suffix}`;
+  }
   logger.log('success', finalMessage, meta);
 };
 
-standaloneLogger.critical = (message: string, meta?: unknown) => {
+standaloneLogger.critical = (message: string | unknown, meta?: unknown) => {
   const { file, line } = getCallerLocation();
   const suffix = line ? ` (${file}:${line})` : ` (${file})`;
-  const finalMessage =
-    typeof message === 'string' ? `${message}${suffix}` : message;
+  let finalMessage: string;
+  if (typeof message === 'string') {
+    finalMessage = `${message}${suffix}`;
+  } else if (message !== null && typeof message === 'object') {
+    try {
+      finalMessage = `${JSON.stringify(message, null, 2)}${suffix}`;
+    } catch (error) {
+      finalMessage = `[Object]${suffix}`;
+    }
+  } else {
+    finalMessage = `${String(message)}${suffix}`;
+  }
   logger.log('critical', finalMessage, meta);
 };
 

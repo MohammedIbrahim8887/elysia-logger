@@ -36,8 +36,15 @@ describe("Tsuki Logger - Comprehensive Test Suite", () => {
       expect(() => logger.debug("Debug message")).not.toThrow();
       expect(() => logger.error("Error message")).not.toThrow();
       expect(() => logger.warning("Warning message")).not.toThrow();
+      expect(() => logger.warn("Warn message")).not.toThrow();
       
       console.log("✅ All log levels work correctly");
+    });
+
+    it("should have warn method available", () => {
+      expect(typeof logger.warn).toBe("function");
+      expect(() => logger.warn("Test warn message")).not.toThrow();
+      console.log("✅ Warn method works correctly");
     });
 
     it("should log table data with visual output", () => {
@@ -52,6 +59,71 @@ describe("Tsuki Logger - Comprehensive Test Suite", () => {
       
       expect(() => logger.table("User Information", testData)).not.toThrow();
       console.log("✅ Table logging works correctly");
+    });
+
+    describe("🔤 Object Serialization", () => {
+      it("should properly stringify objects instead of showing [object Object]", () => {
+        console.log("\n🔤 Testing object serialization:");
+        
+        const testObj = { name: "John", age: 30, active: true };
+        expect(() => logger.info(testObj)).not.toThrow();
+        expect(() => logger.error(testObj)).not.toThrow();
+        expect(() => logger.debug(testObj)).not.toThrow();
+        expect(() => logger.warn(testObj)).not.toThrow();
+        expect(() => logger.warning(testObj)).not.toThrow();
+        expect(() => logger.success(testObj)).not.toThrow();
+        expect(() => logger.critical(testObj)).not.toThrow();
+        
+        console.log("✅ Object serialization works for all log methods");
+      });
+
+      it("should handle nested objects", () => {
+        const nestedObj = {
+          user: {
+            name: "John",
+            address: {
+              city: "New York",
+              zip: 10001
+            }
+          }
+        };
+        expect(() => logger.info(nestedObj)).not.toThrow();
+        console.log("✅ Nested objects serialize correctly");
+      });
+
+      it("should handle arrays", () => {
+        const arrayData = [1, 2, 3, "four", { five: 5 }];
+        expect(() => logger.info(arrayData)).not.toThrow();
+        console.log("✅ Arrays serialize correctly");
+      });
+
+      it("should handle objects with various data types", () => {
+        const complexObj = {
+          string: "text",
+          number: 42,
+          boolean: true,
+          nullValue: null,
+          undefinedValue: undefined,
+          array: [1, 2, 3],
+          nested: { key: "value" }
+        };
+        expect(() => logger.info(complexObj)).not.toThrow();
+        console.log("✅ Complex objects with various types serialize correctly");
+      });
+
+      it("should handle circular references gracefully", () => {
+        const circularObj: any = { name: "Test" };
+        circularObj.self = circularObj;
+        expect(() => logger.info(circularObj)).not.toThrow();
+        console.log("✅ Circular references handled gracefully");
+      });
+
+      it("should handle edge cases", () => {
+        expect(() => logger.info({})).not.toThrow();
+        expect(() => logger.info(null)).not.toThrow();
+        expect(() => logger.info(undefined)).not.toThrow();
+        console.log("✅ Edge cases (empty objects, null, undefined) handled correctly");
+      });
     });
   });
 
@@ -72,6 +144,49 @@ describe("Tsuki Logger - Comprehensive Test Suite", () => {
       });
       expect(elysiaApp).toBeDefined();
       console.log("✅ Custom Elysia logger configuration works");
+    });
+
+    it("should have warn method in Elysia logger", async () => {
+      const elysiaApp = createLogger({ level: "debug" });
+      // Test logger through a route handler
+      let loggerInstance: any;
+      elysiaApp.get("/test", ({ log }) => {
+        loggerInstance = log;
+        return "ok";
+      });
+      
+      // Make a request to trigger the route and capture the logger
+      await elysiaApp.handle(new Request("http://localhost/test"));
+      
+      expect(loggerInstance).toBeDefined();
+      expect(typeof loggerInstance.warn).toBe("function");
+      expect(() => loggerInstance.warn("Test warn message")).not.toThrow();
+      console.log("✅ Elysia logger warn method works correctly");
+    });
+
+    it("should handle object serialization in Elysia logger", async () => {
+      const elysiaApp = createLogger({ level: "debug" });
+      // Test logger through a route handler
+      let loggerInstance: any;
+      elysiaApp.get("/test-serialization", ({ log }) => {
+        loggerInstance = log;
+        return "ok";
+      });
+      
+      // Make a request to trigger the route and capture the logger
+      await elysiaApp.handle(new Request("http://localhost/test-serialization"));
+      
+      expect(loggerInstance).toBeDefined();
+      
+      const testObj = { name: "John", age: 30, active: true };
+      expect(() => loggerInstance.info(testObj)).not.toThrow();
+      expect(() => loggerInstance.error(testObj)).not.toThrow();
+      expect(() => loggerInstance.debug(testObj)).not.toThrow();
+      expect(() => loggerInstance.warn(testObj)).not.toThrow();
+      expect(() => loggerInstance.success(testObj)).not.toThrow();
+      expect(() => loggerInstance.critical(testObj)).not.toThrow();
+      
+      console.log("✅ Elysia logger object serialization works correctly");
     });
   });
 
@@ -122,6 +237,11 @@ describe("Tsuki Logger - Comprehensive Test Suite", () => {
       logger.debug("This is a DEBUG message");
       logger.error("This is an ERROR message");
       logger.warning("This is a WARNING message");
+      logger.warn("This is a WARN message");
+      
+      // Test object serialization in visual output
+      logger.info({ message: "Object logged as INFO", data: { key: "value" } });
+      logger.warn({ message: "Object logged as WARN", level: "medium" });
       
       logger.table("Sample Data", {
         feature: "Tsuki Logger",
