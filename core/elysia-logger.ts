@@ -1,6 +1,6 @@
 import winston from 'winston';
 import { Elysia } from 'elysia';
-import { runtime, createLogDir } from '../utils';
+import { runtime, createLogDir, shouldIgnorePath } from '../utils';
 import { consoleFormat, fileFormat } from '../utils/formatters';
 import { getMethodColor, getStatusColor, getArrowForMethod, getResponseTimeColor } from '../utils/colors';
 import { resolveStatusCode, shouldLogTable } from '../utils/helpers';
@@ -12,6 +12,7 @@ export function createLogger(config: LoggerConfig = {}) {
     autoLogging = true,
     customProps,
     logErrors = true,
+    ignorePaths,
   } = config;
 
   const logDir = createLogDir(runtime);
@@ -167,6 +168,12 @@ export function createLogger(config: LoggerConfig = {}) {
       } else {
         url = (ctx as ElysiaContext).path || rawUrl || '/';
       }
+
+      // Check if path should be ignored based on ignorePaths config
+      if (shouldIgnorePath(url, ignorePaths)) {
+        return;
+      }
+
       const statusCode = resolveStatusCode(ctx as ResolveCtx, 200, 500);
 
       if ((ctx as ElysiaContext).error || statusCode >= 400) {
@@ -230,6 +237,12 @@ export function createLogger(config: LoggerConfig = {}) {
       } else {
         url = (ctx as ElysiaContext).path || rawUrl || '/';
       }
+
+      // Check if path should be ignored based on ignorePaths config
+      if (shouldIgnorePath(url, ignorePaths)) {
+        return;
+      }
+
       const statusCode = resolveStatusCode(ctx as ResolveCtx, 200, 500, true);
 
       try {

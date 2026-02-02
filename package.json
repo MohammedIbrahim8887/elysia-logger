@@ -1,8 +1,16 @@
 {
   "name": "tsuki-logger",
-  "version": "0.0.31",
+  "version": "0.0.32",
   "description": "A clean, modular Winston-based standalone logger with Bun-first runtime detection and TypeScript support. Includes optional Elysia integration.",
-  "keywords": ["logger", "winston", "elysia", "standalone", "bun", "typescript", "logging"],
+  "keywords": [
+    "logger",
+    "winston",
+    "elysia",
+    "standalone",
+    "bun",
+    "typescript",
+    "logging"
+  ],
   "author": "Mohammed Ibrahim",
   "license": "MIT",
   "repository": {

@@ -7,6 +7,7 @@ export interface LoggerConfig {
   autoLogging?: boolean | { ignore?: (ctx: any) => boolean };
   customProps?: (ctx: any) => Record<string, unknown>;
   logErrors?: boolean;
+  ignorePaths?: string[];
 }
 
 export interface StandaloneLogger extends WinstonLogger {
